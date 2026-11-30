@@ -88,6 +88,6 @@ credentials.json
 *.key
 .credentials
 /mods-unpacked
-/.emergent
-/.godot
+.emergent/
+.godot/
 
