@@ -1,0 +1,142 @@
+name: Build game
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ "v*" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  export:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux
+            os: ubuntu-latest
+            preset: Linux
+            platform: linux
+            output: build/linux/ToontownTheGrindworksMeowmers-linux.zip
+            artifact: game-linux
+          - name: Windows
+            os: windows-latest
+            preset: Windows Desktop
+            platform: windows
+            output: build/windows/ToontownTheGrindworksMeowmers-windows.zip
+            artifact: game-windows
+          - name: macOS
+            os: macos-latest
+            preset: macOS
+            platform: macos
+            output: build/macos/ToontownTheGrindworksMeowmers-macos.zip
+            artifact: game-macos
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Set up Godot
+        uses: chickensoft-games/setup-godot@v2
+        with:
+          version: 4.6.1
+          use-dotnet: false
+          include-templates: true
+          cache: true
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Build the Furby Connect mod
+        run: |
+          if [ -d mods-unpacked/Meowmers45-FurbyConnectToontown ]; then
+            python tools/build_furby_connect_mod.py
+          else
+            echo "::warning::Furby mod source is not in the checkout; building without it."
+          fi
+
+      - name: Import project
+        run: godot --headless --path . --import
+
+      - name: Prepare Windows export settings
+        if: matrix.platform == 'windows'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          preset = Path("export_presets.cfg")
+          text = preset.read_text()
+          # rcedit is not guaranteed on the runner; the exe still runs without it.
+          text = text.replace("application/modify_resources=true", "application/modify_resources=false")
+          preset.write_text(text)
+          PY
+
+      - name: Prepare macOS export settings
+        if: matrix.platform == 'macos'
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          preset = Path("export_presets.cfg")
+          text = preset.read_text()
+          # CI has no signing certificate, and the Apple Silicon build is what
+          # the bundled GDBLE dylibs target for arm64.
+          text = text.replace("codesign/codesign=1", "codesign/codesign=0")
+          text = text.replace("export/distribution_type=1", "export/distribution_type=0")
+          text = text.replace('binary_format/architecture="universal"', 'binary_format/architecture="arm64"')
+          text = text.replace("shader_baker/enabled=true", "shader_baker/enabled=false")
+          preset.write_text(text)
+          PY
+
+      - name: Export ${{ matrix.name }}
+        run: |
+          mkdir -p "$(dirname "${{ matrix.output }}")"
+          godot --headless --path . --export-release "${{ matrix.preset }}" "${{ matrix.output }}"
+
+      - name: Add the Furby mod to the build
+        run: |
+          if [ -f mods/Meowmers45-FurbyConnectToontown.zip ]; then
+            python tools/add_mod_to_build.py "${{ matrix.output }}" "mods/Meowmers45-FurbyConnectToontown.zip" "${{ matrix.platform }}"
+          else
+            echo "::warning::No Furby mod zip was built; shipping the game without it."
+          fi
+
+      - name: Verify build
+        run: |
+          test -s "${{ matrix.output }}"
+          ls -lh "${{ matrix.output }}"
+
+      # These builds are several gigabytes, so they stay as artifacts. GitHub
+      # release assets are capped at 2 GB per file. Artifact storage on GitHub
+      # Free/Pro plans is limited (500 MB / 1 GB); a paid plan or a self-hosted
+      # runner with a release upload step may be needed for the full game.
+      - name: Upload ${{ matrix.name }} build
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: ${{ matrix.output }}
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+
+      - name: Upload the Furby mod
+        if: matrix.platform == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: furby-connect-mod
+          path: mods/Meowmers45-FurbyConnectToontown.zip
+          if-no-files-found: ignore
+          retention-days: 7
