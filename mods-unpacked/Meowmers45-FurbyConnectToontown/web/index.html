@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Furby x Grindworks Bridge</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+<link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+<div class="page">
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand-mark">🐾</span>
+      <div>
+        <h1>Furby <span>&times;</span> Grindworks</h1>
+        <p class="sub">A furry little status display for your run. Bind a Furby Connect and it reacts to what happens in the game.</p>
+      </div>
+    </div>
+    <div class="chips">
+      <span class="chip" id="chip-backend">backend</span>
+      <span class="chip" id="chip-furby"><i class="dot"></i> furby</span>
+      <span class="chip" id="chip-game"><i class="dot"></i> game</span>
+    </div>
+  </header>
+
+  <main class="grid">
+    <section class="card">
+      <div class="card-head"><h2>Furby</h2><span class="hint" id="furby-address">not connected</span></div>
+      <div class="row">
+        <input id="address" type="text" placeholder="Furby address (scan or paste)" autocomplete="off" />
+        <button id="btn-connect" class="primary">Connect</button>
+      </div>
+      <div class="row">
+        <button id="btn-scan">Scan</button>
+        <button id="btn-disconnect" class="ghost">Disconnect</button>
+        <button id="btn-refresh-dlc" class="ghost">Refresh DLC</button>
+      </div>
+      <div id="device-list" class="device-list"></div>
+      <p class="error" id="furby-error"></p>
+      <div class="meta" id="furby-meta"></div>
+      <div id="dlc" class="dlc"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Your run</h2><span class="hint" id="game-floor">waiting</span></div>
+      <div class="run">
+        <div class="run-row"><span class="label">Toon</span><span id="game-toon">&mdash;</span></div>
+        <div class="run-row"><span class="label">Species</span><span id="game-species">&mdash;</span></div>
+        <div class="run-row"><span class="label">Jellybeans</span><span id="game-beans">&mdash;</span></div>
+        <div class="run-row"><span class="label">Session</span><span id="game-players">&mdash;</span></div>
+        <div class="run-row"><span class="label">Battle</span><span id="game-battle">&mdash;</span></div>
+      </div>
+      <div class="laff">
+        <div class="laff-labels"><span>Laff</span><span id="laff-text">0 / 0</span></div>
+        <div class="bar"><div class="fill" id="laff-fill"></div></div>
+      </div>
+      <div class="meta" id="controller-meta"></div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head"><h2>Personality</h2><span class="hint" id="personality-hint"></span></div>
+      <div class="personality">
+        <div class="personality-current">
+          <div class="pemoji" id="p-emoji">?</div>
+          <div>
+            <h3 id="p-name">No personality</h3>
+            <p id="p-blurb">Connect a Furby with SWAPOFWA.DLC installed.</p>
+          </div>
+        </div>
+        <div class="personality-controls">
+          <label class="toggle"><input type="checkbox" id="p-follow" /> Follow jellybeans</label>
+          <label>Mapping
+            <select id="p-mapping">
+              <option value="cycle">Cycle</option>
+              <option value="bands">Bands</option>
+            </select>
+          </label>
+          <label>Jellybeans per step <input id="p-cycle" type="number" min="1" max="1000" step="1" /></label>
+        </div>
+      </div>
+      <div class="pbuttons" id="p-buttons"></div>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head"><h2>Reaction booth</h2><button id="btn-reset-reactions" class="ghost small">Reset defaults</button></div>
+      <div id="reactions" class="reactions"></div>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Settings</h2><button id="btn-save" class="ghost small">Save</button></div>
+      <div class="settings">
+        <label>Reaction cooldown (s) <input id="s-cooldown" type="number" min="0" max="600" /></label>
+        <label>React after N players <input id="s-threshold" type="number" min="1" max="1000" /></label>
+        <label class="toggle"><input type="checkbox" id="s-players" /> React to session players</label>
+        <label class="toggle"><input type="checkbox" id="s-battles" /> React to Cog battles</label>
+        <label class="toggle"><input type="checkbox" id="s-controller" /> Antenna controller</label>
+        <label class="toggle"><input type="checkbox" id="s-paused" /> Pause reactions</label>
+        <label class="toggle"><input type="checkbox" id="s-demo" /> Simulated Furby (demo)</label>
+      </div>
+      <p class="hint" id="config-path"></p>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h2>Recent reactions</h2></div>
+      <ul id="events" class="events"></ul>
+    </section>
+
+    <section class="card wide">
+      <div class="card-head"><h2>Activity</h2><button id="btn-clear" class="ghost small">Clear</button></div>
+      <ul id="activity" class="activity"></ul>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span id="version"></span>
+    <span>Press <kbd>F9</kbd> in game to reopen this panel.</span>
+  </footer>
+</div>
+<div id="toast" class="toast"></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
