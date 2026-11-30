@@ -129,6 +129,10 @@ func load_all():
 	load_phase((Phase.GAME_START + 1) as Phase)
 	
 func _load_next_phase(last_phase: Phase):
+	# The phase thread may still be finishing after it queued this signal. Joining
+	# it here prevents the old Thread from being freed while it is still running,
+	# which could otherwise leave a phase permanently un-loaded (a load hang).
+	_finish_threaded_load(last_phase)
 	if last_phase + 1 < Phase.END:
 		load_phase((last_phase + 1) as Phase)
 
@@ -139,6 +143,7 @@ func load_phase(phase: Phase, blocking := false):
 	assert(current_phase_loaded)
 	current_phase = phase
 	current_phase_loaded = false
+	_finish_threaded_load(phase)
 	if blocking:
 		_load_phase_threaded()
 	else:

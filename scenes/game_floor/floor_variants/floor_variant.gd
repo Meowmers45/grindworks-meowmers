@@ -89,6 +89,10 @@ var has_power_out := false
 var anomaly_count := 0
 
 func _init():
+	# ModLoader can instantiate scripts while it is building script hooks, before
+	# the autoloads exist. Skip the queue in that case; real variants still queue.
+	if not is_instance_valid(GameLoader):
+		return
 	GameLoader.queue_into(GameLoader.Phase.GAMEPLAY, self, {
 		'FALLBACK_REWARD_POOL': 'res://objects/items/pools/floor_clears.tres',
 		'FALLBACK_COG_POOL': 'res://objects/cog/presets/pools/grunt_cogs.tres',

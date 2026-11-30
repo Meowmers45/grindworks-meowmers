@@ -32,7 +32,7 @@ var is_connected_to_session: bool:
 	get: return multiplayer.multiplayer_peer != null and multiplayer.multiplayer_peer.get_connection_status() == MultiplayerPeer.CONNECTION_CONNECTED
 
 var is_host: bool:
-	get: return multiplayer.is_server() and multiplayer.multiplayer_peer != null
+	get: return multiplayer.multiplayer_peer != null and multiplayer.is_server()
 
 var player_count: int:
 	get: return 1 + multiplayer.get_peers().size() if multiplayer.multiplayer_peer else 1

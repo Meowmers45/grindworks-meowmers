@@ -52,7 +52,6 @@ func do_hit(cog: Cog, index: int) -> Tween:
 	shadow.scale = Vector3(0.1, 0.1, 0.1)
 	
 	var hit_tween := create_tween()
-	hit_tween.tween_callback(AudioManager.play_sound.bind(load('res://audio/sfx/battle/gags/drop/incoming_whistle.ogg')))
 	hit_tween.tween_property(shadow, 'scale', Vector3(1, 1, 1) * shadow_scale, 2.0)
 	hit_tween.tween_callback(
 		func():
