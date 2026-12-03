@@ -3,6 +3,7 @@
 .emergent/
 *.blend1
 *.tmp
+*.import
 
 # Maya development files
 *.mb
