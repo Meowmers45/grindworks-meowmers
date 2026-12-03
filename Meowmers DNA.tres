@@ -1,21 +1,21 @@
 [gd_resource type="Resource" script_class="ToonDNA" format=3 uid="uid://mtum08sej2wc"]
 
 [ext_resource type="Script" uid="uid://c8kas2j4io1jh" path="res://objects/toon/clothing/toon_bottoms.gd" id="1_5d6pq"]
-[ext_resource type="Texture2D" uid="uid://dl64w77duk833" path="res://models/toon/textures/clothes/skirts/meowmers_skirt.jpg" id="2_232vx"]
+[ext_resource type="Texture2D" uid="uid://ditaec3mahfuc" path="res://models/toon/textures/clothes/skirts/cc_t_clth_skirt_suit_hroller_black.png" id="2_5d6pq"]
 [ext_resource type="Script" uid="uid://yg7gxug4rab" path="res://objects/toon/toon_dna.gd" id="3_7q4ma"]
 [ext_resource type="Script" uid="uid://dfqwh4jmdy0iw" path="res://objects/toon/clothing/toon_shirt.gd" id="4_rr23r"]
-[ext_resource type="Texture2D" uid="uid://djvitmppr58ic" path="res://models/toon/textures/clothes/shirts/meowmers_shirt.jpg" id="5_ct6tx"]
-[ext_resource type="Texture2D" uid="uid://br1r5g4rv0fnl" path="res://models/toon/textures/clothes/shirts/meowmers_sleeve.jpg" id="6_itole"]
+[ext_resource type="Texture2D" uid="uid://kxk5i28vmapi" path="res://models/toon/textures/clothes/shirts/cc_t_clth_shirt_pax_2026.png" id="5_232vx"]
+[ext_resource type="Texture2D" uid="uid://iui1u1fnjy68" path="res://models/toon/textures/clothes/shirts/cc_t_clth_shirt_pax_2026_sleeve.png" id="6_7q4ma"]
 
 [sub_resource type="Resource" id="Resource_mpv18"]
 script = ExtResource("1_5d6pq")
-texture = ExtResource("2_232vx")
+texture = ExtResource("2_5d6pq")
 metadata/_custom_type_script = "uid://c8kas2j4io1jh"
 
 [sub_resource type="Resource" id="Resource_0y5pg"]
 script = ExtResource("4_rr23r")
-shirt_texture = ExtResource("5_ct6tx")
-sleeve_texture = ExtResource("6_itole")
+shirt_texture = ExtResource("5_232vx")
+sleeve_texture = ExtResource("6_7q4ma")
 metadata/_custom_type_script = "uid://dfqwh4jmdy0iw"
 
 [resource]
