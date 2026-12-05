@@ -24,6 +24,7 @@ var _keepalive: Timer
 var _last_write := 0.0
 var _action_busy := false
 var _manual_disconnect := false
+var _bound_device_id := 0
 
 
 func setup(host_node: Node) -> void:
@@ -123,20 +124,19 @@ func scan(timeout: float, show_all: bool) -> Dictionary:
 func _connect_device_signals() -> void:
 	if device == null:
 		return
-	if not device.is_connected("connected", Callable(self, "_on_device_connected")):
-		device.connect("connected", Callable(self, "_on_device_connected"))
-	if not device.is_connected("disconnected", Callable(self, "_on_device_disconnected")):
-		device.connect("disconnected", Callable(self, "_on_device_disconnected"))
-	if not device.is_connected("connection_failed", Callable(self, "_on_device_connection_failed")):
-		device.connect("connection_failed", Callable(self, "_on_device_connection_failed"))
-	if not device.is_connected("services_discovered", Callable(self, "_on_services_discovered")):
-		device.connect("services_discovered", Callable(self, "_on_services_discovered"))
-	if not device.is_connected("characteristic_notified", Callable(self, "_on_characteristic_notified")):
-		device.connect("characteristic_notified", Callable(self, "_on_characteristic_notified"))
-	if not device.is_connected("characteristic_read", Callable(self, "_on_characteristic_read")):
-		device.connect("characteristic_read", Callable(self, "_on_characteristic_read"))
-	if not device.is_connected("operation_failed", Callable(self, "_on_operation_failed")):
-		device.connect("operation_failed", Callable(self, "_on_operation_failed"))
+	# BleDevice has its own is_connected() method, which shadows Object's signal
+	# query. Track the bound handle instead and connect once per device object.
+	var device_id: int = device.get_instance_id()
+	if device_id == _bound_device_id:
+		return
+	_bound_device_id = device_id
+	device.connect("connected", Callable(self, "_on_device_connected"))
+	device.connect("disconnected", Callable(self, "_on_device_disconnected"))
+	device.connect("connection_failed", Callable(self, "_on_device_connection_failed"))
+	device.connect("services_discovered", Callable(self, "_on_services_discovered"))
+	device.connect("characteristic_notified", Callable(self, "_on_characteristic_notified"))
+	device.connect("characteristic_read", Callable(self, "_on_characteristic_read"))
+	device.connect("operation_failed", Callable(self, "_on_operation_failed"))
 
 
 func _on_device_connected() -> void:
@@ -194,6 +194,18 @@ func _handle_packet(packet: PackedByteArray) -> void:
 			s_sensor_state.emit(state)
 
 
+func _is_discovered(target: String) -> bool:
+	var wanted := target.to_lower()
+	for info: Dictionary in _devices:
+		if str(info.get("address", "")).to_lower() == wanted:
+			return true
+	if manager != null:
+		for info in manager.get_discovered_devices():
+			if info is Dictionary and str(info.get("address", "")).to_lower() == wanted:
+				return true
+	return false
+
+
 func connect_to(target_address: String, name: String) -> Dictionary:
 	if connected:
 		return {"ok": true}
@@ -202,12 +214,19 @@ func connect_to(target_address: String, name: String) -> Dictionary:
 	var ready: Dictionary = await _ensure_adapter()
 	if not ready.ok:
 		return {"ok": false, "error": ready.error}
+	var wanted := target_address.strip_edges()
+	# A fresh manager has not seen the device yet. Discover it on this manager
+	# before opening the handle; CoreBluetooth cannot connect by UUID alone.
+	if not _is_discovered(wanted):
+		await scan(5.0, true)
+	if not _is_discovered(wanted):
+		await scan(3.0, true)
 	_manual_disconnect = false
 	_device_connected = false
 	_device_error = ""
 	_connect_settled = false
 	_services_ready = false
-	device = manager.get_or_create_device(target_address.strip_edges())
+	device = manager.get_or_create_device(wanted)
 	if device == null:
 		return {"ok": false, "error": "Could not open a Bluetooth connection to %s." % target_address}
 	_connect_device_signals()
