@@ -26,20 +26,21 @@
 
   <main class="grid">
     <section class="card">
-      <div class="card-head"><h2>Furby</h2><span class="hint" id="furby-address">not connected</span></div>
+      <div class="card-head"><h2>Furbies</h2><span class="hint" id="furby-address">not connected</span></div>
       <div class="row">
         <input id="address" type="text" placeholder="Furby address (scan or paste)" autocomplete="off" />
         <button id="btn-connect" class="primary">Connect</button>
       </div>
       <div class="row">
         <button id="btn-scan">Scan</button>
-        <button id="btn-disconnect" class="ghost">Disconnect</button>
+        <button id="btn-disconnect" class="ghost">Disconnect all</button>
         <button id="btn-refresh-dlc" class="ghost">Refresh DLC</button>
       </div>
       <div id="device-list" class="device-list"></div>
       <p class="error" id="furby-error"></p>
       <div class="meta" id="furby-meta"></div>
       <div id="dlc" class="dlc"></div>
+      <div id="furby-list" class="furby-list"></div>
     </section>
 
     <section class="card">

@@ -23,6 +23,8 @@ or its Companion App now comes from the running Grindworks game.
   included.
 - **Local control panel** - the bridge serves the same kind of panel the
   original app did, at `http://127.0.0.1:8764` (press `F9` in game).
+- **Several Furbies at once** - connect more than one; reactions are dealt
+  round-robin in connection order, one Furby per reaction.
 - **Pause-safe** - the Bluetooth keepalive, reaction queue and panel keep
   running while the game is paused.
 - **Reaction booth** - every event has a dropdown of voices/gestures plus a
@@ -30,6 +32,19 @@ or its Companion App now comes from the running Grindworks game.
 - **Safe demo mode** - a simulated Furby, so the panel works without hardware.
 - **Antenna controller** - the Furby antenna joystick presses the game's
   movement actions, and the tongue jumps.
+
+## Multiple Furbies
+
+Connect as many Furbies as you like from the panel. The first one connected
+gets the first reaction, the second gets the next, and so on; when the list
+wraps around it starts again at the Furby that has been connected longest.
+Every reaction is sent to exactly one Furby. Each Furby keeps its own DLC
+slots, active slot and personality, and the personality-follow setting applies
+to every connected Furby that has SWAPOFWA.DLC.
+
+Species easter eggs only play on a Furby that is still in the Base
+personality, and only one Furby receives the reaction. The antenna controller
+uses the first connected Furby.
 
 ## Requirements
 

@@ -5,6 +5,7 @@ let eventsSig = "";
 let activitySig = "";
 let reactionSig = "";
 let slosSig = "";
+let furbyListSig = "";
 let toastTimer = null;
 
 const PERSONALITIES = [
@@ -99,8 +100,40 @@ function renderFurby(furby, app) {
     </div>`).join("");
   container.querySelectorAll("button[data-slot]").forEach((button) => {
     button.addEventListener("click", () => run(button, async () => {
-      await api("/api/dlc/activate", { method: "POST", body: JSON.stringify({ slot: Number(button.dataset.slot) }) });
+      const address = appState && appState.furby ? appState.furby.address : "";
+      await api("/api/dlc/activate", { method: "POST", body: JSON.stringify({ slot: Number(button.dataset.slot), address }) });
       toast("Slot activated");
+    }));
+  });
+}
+
+function renderFurbyList(furbies, primaryAddress) {
+  const container = $("furby-list");
+  const rows = (furbies || []).slice().sort((a, b) => Number(a.order != null ? a.order : 999) - Number(b.order != null ? b.order : 999));
+  const visible = rows.filter((f) => f.connected || f.state === "connecting" || Boolean(f.error));
+  const signature = JSON.stringify(visible.map((f) => [f.address, f.name, f.state, f.connected, f.dlc_reading, f.error, f.swapofwa ? f.swapofwa.found : false, f.slots ? f.slots.length : 0, f.personality && f.personality.applied ? f.personality.applied.index : null]));
+  if (signature === furbyListSig) return;
+  furbyListSig = signature;
+  if (visible.length <= 1) {
+    container.innerHTML = "";
+    return;
+  }
+  const connectedCount = rows.filter((f) => f.connected).length;
+  container.innerHTML = '<div class="furby-list-title">Connected Furbies (' + connectedCount + ')</div>' + visible.map((f) => {
+    const badge = f.connected
+      ? (f.dlc_reading ? "reading DLC" : (f.swapofwa && f.swapofwa.found ? "SWAPOFWA" : "no DLC"))
+      : (f.state === "connecting" ? "connecting" : "offline");
+    return '<div class="furby-item ' + (f.address === primaryAddress ? "primary" : "") + '">' +
+      '<span class="order">' + (Number(f.order) >= 0 ? Number(f.order) + 1 : "–") + '</span>' +
+      '<span><span class="who">' + esc(f.name) + '</span><br><span class="addr">' + esc(f.address) + '</span></span>' +
+      '<span class="badge ' + (f.connected ? "" : "off") + '">' + esc(badge) + '</span>' +
+      '<button class="small" data-disconnect="' + esc(f.address) + '">Disconnect</button>' +
+      '</div>';
+  }).join("");
+  container.querySelectorAll("button[data-disconnect]").forEach((button) => {
+    button.addEventListener("click", () => run(button, async () => {
+      await api("/api/disconnect", { method: "POST", body: JSON.stringify({ address: button.dataset.disconnect }) });
+      toast("Furby disconnected");
     }));
   });
 }
@@ -149,7 +182,8 @@ function renderPersonality(personality) {
       `<button data-index="${item.index}">${item.emoji} ${item.name}</button>`).join("");
     $("p-buttons").querySelectorAll("button[data-index]").forEach((button) => {
       button.addEventListener("click", () => run(button, async () => {
-        await api("/api/personality/test", { method: "POST", body: JSON.stringify({ index: Number(button.dataset.index) }) });
+        const address = appState && appState.furby ? appState.furby.address : "";
+        await api("/api/personality/test", { method: "POST", body: JSON.stringify({ index: Number(button.dataset.index), address }) });
         toast("Personality sent");
       }));
     });
@@ -222,6 +256,7 @@ function renderActivity(activity, events) {
 function render(s) {
   appState = s;
   renderFurby(s.furby, s.app);
+  renderFurbyList(s.furbies || [], s.furby ? s.furby.address : "");
   renderGame(s.game || {});
   renderPersonality(s.personality);
   renderSettings(s.settings);
@@ -256,11 +291,12 @@ function wire() {
     toast("Connecting…");
   }));
   $("btn-disconnect").addEventListener("click", (event) => run(event.currentTarget, async () => {
-    await api("/api/disconnect", { method: "POST" });
-    toast("Disconnected");
+    await api("/api/disconnect", { method: "POST", body: JSON.stringify({}) });
+    toast("All Furbies disconnected");
   }));
   $("btn-refresh-dlc").addEventListener("click", (event) => run(event.currentTarget, async () => {
-    await api("/api/dlc/refresh", { method: "POST" });
+    const address = appState && appState.furby ? appState.furby.address : "";
+    await api("/api/dlc/refresh", { method: "POST", body: JSON.stringify({ address }) });
     toast("DLC refreshed");
   }));
   $("p-follow").addEventListener("change", () => patch({ personality_follow: $("p-follow").checked }));

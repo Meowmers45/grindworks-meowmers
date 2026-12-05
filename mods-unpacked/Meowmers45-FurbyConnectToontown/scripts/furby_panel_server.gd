@@ -190,7 +190,11 @@ func _serve_static(client: Dictionary, path: String) -> void:
 
 func _handle_api(client: Dictionary, method: String, path: String, payload: Dictionary) -> void:
 	if path == "/api/health" and method == "GET":
-		_send_json(client, 200, {"ok": true, "demo": bool(service.demo), "furby": service.connection, "game": bool(service.player_visible)})
+		var connected := 0
+		for link in service.links:
+			if link.is_connected_to_furby():
+				connected += 1
+		_send_json(client, 200, {"ok": true, "demo": bool(service.demo), "furbies": connected, "game": bool(service.player_visible)})
 		return
 	if path == "/api/state" and method == "GET":
 		_send_json(client, 200, service.snapshot())
@@ -212,11 +216,13 @@ func _handle_api(client: Dictionary, method: String, path: String, payload: Dict
 		_send_json(client, 200, {"ok": true, "state": service.snapshot()})
 		return
 	if path == "/api/disconnect" and method == "POST":
-		await service.disconnect_furby()
+		var disconnect_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		await service.disconnect_furby(disconnect_address)
 		_send_json(client, 200, {"ok": true, "state": service.snapshot()})
 		return
 	if path == "/api/dlc/refresh" and method == "POST":
-		var result: Dictionary = await service.refresh_dlc(true)
+		var refresh_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		var result: Dictionary = await service.refresh_dlc(refresh_address, true)
 		if not result.ok:
 			_send_json(client, 400, {"detail": str(result.get("error", "Could not read DLC."))})
 			return
@@ -227,7 +233,8 @@ func _handle_api(client: Dictionary, method: String, path: String, payload: Dict
 		if not slot_result.ok:
 			_send_json(client, 400, {"detail": slot_result.error})
 			return
-		var result: Dictionary = await service.activate_dlc(int(slot_result.value))
+		var activate_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		var result: Dictionary = await service.activate_dlc(activate_address, int(slot_result.value))
 		if not result.ok:
 			_send_json(client, 400, {"detail": str(result.get("error", "Could not activate DLC."))})
 			return
@@ -238,14 +245,16 @@ func _handle_api(client: Dictionary, method: String, path: String, payload: Dict
 		if not index_result.ok:
 			_send_json(client, 400, {"detail": index_result.error})
 			return
-		var result: Dictionary = await service.test_personality(int(index_result.value))
+		var personality_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		var result: Dictionary = await service.test_personality(personality_address, int(index_result.value))
 		if not result.ok:
 			_send_json(client, 400, {"detail": str(result.get("error", "Personality test failed."))})
 			return
 		_send_json(client, 200, {"ok": true, "state": service.snapshot()})
 		return
 	if path == "/api/reactions/test" and method == "POST":
-		var result: Dictionary = await service.test_reaction(str(payload.get("event", "")))
+		var reaction_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		var result: Dictionary = await service.test_reaction(str(payload.get("event", "")), reaction_address)
 		if not result.ok:
 			_send_json(client, 400, {"detail": str(result.get("error", "Reaction test failed."))})
 			return
@@ -263,7 +272,8 @@ func _handle_api(client: Dictionary, method: String, path: String, payload: Dict
 				_send_json(client, 400, {"detail": part.error})
 				return
 			parts.append(int(part.value))
-		var result: Dictionary = await service.test_action(parts)
+		var action_address := str(payload.get("address", "") if payload.get("address") != null else "")
+		var result: Dictionary = await service.test_action(action_address, parts)
 		if not result.ok:
 			_send_json(client, 400, {"detail": str(result.get("error", "Action test failed."))})
 			return
